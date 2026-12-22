@@ -1,0 +1,43 @@
+name: Publish Solar Flight v1.0.0
+on:
+  push:
+    branches: [release/solar-flight-v1.0.0]
+    paths: [.github/workflows/solar-flight-v1.0.0.yml]
+permissions:
+  contents: write
+concurrency: solar-flight-v1.0.0
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      FILM_COMMIT: 74be8ad4649e5dccaa60dedd82f127460938320d
+    steps:
+      - name: Verify and release the two original films
+        shell: bash
+        run: |
+          for file in Solar-Flight.mp4 Solar-Flight-Mobile.mp4; do
+            curl --fail --silent --show-error --location --retry 3 \
+              "https://raw.githubusercontent.com/$GH_REPO/$FILM_COMMIT/media/$file" -o "$file"
+          done
+          sha256sum -c <<'CHECKS'
+          488827b55ea880d47665382a3b8a1a5b003abfaade10988e486d7f211220cdea  Solar-Flight.mp4
+          784a7bc7357609c3246f515960423728816e5d05daaf6cb23dbd0bfa89513178  Solar-Flight-Mobile.mp4
+          CHECKS
+          cat > release-notes.md <<'NOTES'
+          机械隼在日蚀前展翼，贴着峡谷水面飞向日轮。
+
+          - **高清成片**：1920 × 840，45.3 MiB
+          - **手机轻量版**：1280 × 560，8.29 MiB
+
+          两版均为 9.25 秒、24 fps。配乐节选自 King Gnu《飛行艇》。
+          NOTES
+          gh release create v1.0.0 \
+            'Solar-Flight.mp4#高清成片 · 1920 × 840' \
+            'Solar-Flight-Mobile.mp4#手机轻量版 · 1280 × 560' \
+            --draft --target "$FILM_COMMIT" --title '逐日 · SOLAR FLIGHT' --notes-file release-notes.md
+          gh release view v1.0.0 --json assets --jq '.assets[] | [.name,.size] | @tsv' | sort > actual
+          printf 'Solar-Flight-Mobile.mp4\t8692033\nSolar-Flight.mp4\t47520211\n' | diff - actual
+          gh release edit v1.0.0 --draft=false
