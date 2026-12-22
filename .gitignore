@@ -1,0 +1,8 @@
+/src/film
+/src/frames/
+/src/out/
+/src/clip.raw
+/src/mix.wav
+/src/Solar-Flight.mp4
+__pycache__/
+.DS_Store
